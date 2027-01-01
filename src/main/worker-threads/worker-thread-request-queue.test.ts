@@ -137,6 +137,56 @@ describe('WorkerThreadRequestQueue abortWhileQueuedOnly', () => {
     expect(controls.spawned).toBe(1)
     queue.dispose()
   })
+
+  it('checks a deferred request at dequeue without dropping the next call on abort', async () => {
+    const gate = Promise.withResolvers<void>()
+    const { factory } = inProcessWorker<Request>(async ({ id, name }) => {
+      if (name === 'running') {
+        await gate.promise
+      }
+      return { id, name }
+    })
+    const queue = new WorkerThreadRequestQueue<Request, Response>({
+      factory,
+      idleTeardownMs: 60_000,
+      maxConsecutiveDeaths: 3,
+      createUnavailableError: (message) => new Error(message),
+      describeTimeout: (ms) => `timeout ${ms}`,
+      describeExit: (code) => `exit ${code}`,
+      describeCrashLoop: (last) => `crash loop ${last}`,
+      onUnavailable: () => {}
+    })
+    try {
+      const life = new AbortController()
+      let locked = false
+      const running = queue.dispatch((id) => ({ id, name: 'running' }), 10_000)
+      const blocked = queue.dispatch(
+        (id) => ({ id, name: 'blocked' }),
+        10_000,
+        life.signal,
+        undefined,
+        true,
+        false,
+        () => {
+          if (locked) {
+            life.abort(new Error('screen locked'))
+          }
+          return !locked
+        }
+      )
+      const rejected = expect(blocked).rejects.toThrow('screen locked')
+      const next = queue.dispatch((id) => ({ id, name: 'next' }), 10_000)
+      locked = true
+      gate.resolve()
+      await rejected
+      await expect(Promise.all([running, next])).resolves.toEqual([
+        { id: 1, name: 'running' },
+        { id: 3, name: 'next' }
+      ])
+    } finally {
+      queue.dispose()
+    }
+  })
 })
 
 describe('WorkerThreadRequestQueue retirement wait', () => {

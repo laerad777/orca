@@ -15,6 +15,7 @@ import {
 import { defineMethod, type RpcContext } from '../../../core'
 import { SHARE_BY_BOT } from '#shared/bots/sharing/bot-share-rpc-methods'
 import { assertItemsOfBot, ownerActor } from './owner-person'
+import { reviewedAnswerGuard } from './owner-review'
 import { resolveItem } from './write-support'
 
 export const BOT_ITEM_OWNER_COMMENT_METHOD = defineMethod({
@@ -43,9 +44,11 @@ async function postOwnerComment(
   store: BotItemsRemote,
   item: BotItemRecord,
   params: z.output<typeof BotItemsOwnerComment>,
-  { runtime, caller }: RpcContext,
+  context: RpcContext,
   actor: BotItemOwnerActor
 ): Promise<number | null> {
+  const { runtime, caller } = context
+  const reviewed = reviewedAnswerGuard(context, actor, item, params)
   const hasAttachments =
     params.images?.length || params.text.includes(AGENT_SESSION_ATTACHMENTS_DIR_NAME)
   const requestId = params.requestId
@@ -93,7 +96,9 @@ async function postOwnerComment(
     params.questionId === undefined ? undefined : (parseBotItemEventId(params.questionId) ?? -1),
     params.plain === true,
     params.skills,
-    params.skipped
+    params.skipped,
+    undefined,
+    reviewed
   )
   if (attached.claimed && outcome.eventId !== null) {
     rememberAdmittedCommentClaim(store, outcome.eventId, attached.claimed)

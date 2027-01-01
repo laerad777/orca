@@ -196,7 +196,9 @@ export const BotItemsOwnerShow = lazyZodSchema(() =>
     newest: z.boolean().optional(),
     before: OptionalString,
     /** Return only the requested events page without item detail or linked-work joins; older hosts ignore it. */
-    eventsOnly: OptionalBoolean
+    eventsOnly: OptionalBoolean,
+    /** Also the waiting question as `reviewed` answers it, for the owner's paired desktop; older hosts ignore it. */
+    review: OptionalBoolean
   })
 )
 
@@ -225,9 +227,33 @@ export const BotItemsOwnerComment = lazyZodSchema(() =>
       skills: z.array(SendSkillRef).min(1).max(MAX_SKILL_REFS).optional(),
       /** With `questionId`, the ask's lines (by index) this answer skips: they close unanswered. Only to a
        *  host advertising BOTS_ITEM_COMMENT_SKIPPED_RUNTIME_CAPABILITY. */
-      skipped: z.array(z.number().int().min(0).max(99)).min(1).max(100).optional()
+      skipped: z.array(z.number().int().min(0).max(99)).min(1).max(100).optional(),
+      /** The review (`owner.show` with `review`) this answers, and the options picked in it: refused with
+       *  `item_changed` unless all of it still holds as the answer is written. Only to a host advertising
+       *  BOTS_ITEM_REVIEWED_ANSWER_RUNTIME_CAPABILITY. */
+      reviewed: z
+        .strictObject({
+          runtimeId: z.string().min(1).max(128),
+          version: z.number().int().nonnegative(),
+          digest: z.string().regex(/^[0-9a-f]{64}$/),
+          question: z.number().int().min(0).max(99),
+          options: z.array(z.number().int().min(0).max(99)).min(1).max(100)
+        })
+        .optional()
     })
     .refine((value) => value.text.trim() || value.images?.length, 'Missing text')
+    .refine(
+      (value) =>
+        !value.reviewed ||
+        (value.botId &&
+          value.requestId &&
+          value.questionId &&
+          !value.images &&
+          !value.plain &&
+          !value.skills &&
+          !value.skipped),
+      'A reviewed answer names its bot, question and request, and carries nothing else'
+    )
 )
 
 /** One status for one or many items; Cancel may carry a reason, Waiting needs a note, Needs you may

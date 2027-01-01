@@ -230,6 +230,8 @@ export class BotItemsStore {
 
   // The owner's writes
   ownerComment: BotItemsOwner['ownerComment'] = (...args) => this.ownerWrites.ownerComment(...args)
+  ownerDeckReview: BotItemsOwner['ownerDeckReview'] = (...args) =>
+    this.readSnapshot(() => this.ownerWrites.ownerDeckReview(...args))
   ownerCommentByRequest: BotItemsOwner['ownerCommentByRequest'] = (...args) =>
     this.ownerWrites.ownerCommentByRequest(...args)
   ownerStatus: BotItemsOwner['ownerStatus'] = (...args) => this.ownerWrites.ownerStatus(...args)

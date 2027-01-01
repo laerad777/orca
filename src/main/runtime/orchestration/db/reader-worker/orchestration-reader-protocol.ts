@@ -46,6 +46,7 @@ export type OrchestrationReads = {
     args: { sessionIds: readonly string[]; now: number }
     value: ConnectorWorkerCandidates
   }
+  activeWorkerCount: { args: null; value: number }
   workerTerminalListPage: {
     args: WorkerTerminalListPageReadArgs
     value: WorkerTerminalListPageReadResult

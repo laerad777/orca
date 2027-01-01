@@ -700,6 +700,7 @@ import {
   AgentCliUpdateCheckParams,
   AgentCliUpdateRunParams
 } from './host-management/agent-cli-update-params'
+import { DeckTelemetrySubscribeParams } from './host-management/deck-telemetry-params'
 import { DiagnosticsMemoryParams } from './host-management/diagnostics-memory-params'
 import { EnvironmentDoctorParams } from './host-management/environment-doctor-params'
 import {
@@ -1918,6 +1919,8 @@ export const RPC_PARAMS_BY_METHOD = {
   'desktopBrowserBridge.result': DesktopBrowserBridgeResultParams,
   'desktopBrowserBridge.resultChunk': DesktopBrowserBridgeResultChunkParams,
   'desktopBrowserBridge.setUnroutedStatus': DesktopBrowserBridgeSetUnroutedStatusParams,
+  'diagnostics.deckTelemetrySubscribe': DeckTelemetrySubscribeParams,
+  'diagnostics.hostMetrics': null,
   'diagnostics.memory': DiagnosticsMemoryParams,
   'emulator.addFile': AddFileParams,
   'emulator.attach': AttachParamsOfEmulatorParams,

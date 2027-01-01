@@ -38,6 +38,7 @@ const BOT_ITEMS_READ_OPS = [
   'nextWaitingCheckBackAt',
   'usageLimitWaitUids',
   'ownerCommentByRequest',
+  'ownerDeckReview',
   'latestEventId',
   'owedMail',
   'owedCommentAttachmentUploads',

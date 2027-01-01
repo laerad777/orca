@@ -18,6 +18,7 @@ import { usePickedPreflightCardStatuses } from '../../integrations/source-contro
 import { isWebClientLocation } from '@/app-shell/platform/web-client-location'
 import { useIntegrationProviderStatusRefresh } from '../../../runtime/hosts/observations/use-integration-provider-status-refresh'
 import { SettingsGroup } from '../section-layout/SettingsGroup'
+import { ControlDeckSettings } from './ControlDeckSettings'
 import { INTEGRATION_SETTING_TARGET_IDS } from './integrations-search'
 import { useTranslate } from '@/i18n/use-translate'
 import type { SettingsHostScope } from '@/runtime/hosts/selection/settings-host-scope'
@@ -141,6 +142,9 @@ export function IntegrationsPane({
             <JiraIntegrationCard hostScope={hostScope} />
           </ProviderRow>
         </SettingsGroup>
+        {hostScope.target.kind === 'local' && !isWebClientLocation() ? (
+          <ControlDeckSettings />
+        ) : null}
       </div>
     </IntegrationCardPresentationProvider>
   )

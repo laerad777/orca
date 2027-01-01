@@ -3829,6 +3829,15 @@
         "neverHeading_other": "Never saved for {{count}} sites"
       }
     },
+    "controlDeck": {
+      "tiles": {
+        "checkOrca": "Check Orca",
+        "nextOptions": "Next options",
+        "nextQuestion": "Next question",
+        "option": "Option {{number}}",
+        "requestConfirm": "Request confirmation"
+      }
+    },
     "deleteAccount": {
       "confirmEmailLabel": "Type <email>{{email}}</email> to confirm",
       "dialogDescription": "This permanently deletes your Orca account (<email>{{email}}</email>) and its cloud data. You can’t undo it.",

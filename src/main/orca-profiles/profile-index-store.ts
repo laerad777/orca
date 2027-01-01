@@ -71,6 +71,11 @@ export function ownProfileIndexInThisProcess(userDataPath: string): void {
   }
 }
 
+/** Desktop consumers can read the already-owned profile without initializing or reading disk. */
+export function getOwnedActiveProfileId(): string | null {
+  return owned?.index?.activeProfileId ?? null
+}
+
 export function releaseProfileIndexInThisProcess(): void {
   owned = null
 }

@@ -43,6 +43,7 @@ import {
 } from './owner-person'
 import { resolveItem } from './write-support'
 import { listOwnerItems } from './owner-reads'
+import { readOwnerReview } from './owner-review'
 import { botItemEventsForClient, botItemsForClient } from './waiting-compat'
 import type { AddedReplyField } from '#shared/rpc-contract/added-reply-field'
 import type { RpcResultByMethod } from '#shared/rpc-contract/rpc-result-by-method'
@@ -71,7 +72,7 @@ const SHOW = defineMethod({
   callers: { phone: 'execution-host', teammate: { class: 'scoped', hostWindow: 'none' } },
   params: BotItemsOwnerShow,
   handler: async (params, context) => {
-    ownerActor(context)
+    const actor = ownerActor(context)
     const { botItems } = context.runtime
     const after = params.after !== undefined ? parseBotItemEventId(params.after) : 0
     const before = params.before !== undefined ? parseBotItemEventId(params.before) : 0
@@ -118,8 +119,12 @@ const SHOW = defineMethod({
         ? ({ nextCursor: page.at(-1)!.id } satisfies ShowAdds<'nextCursor'>)
         : {}
     const clientEvents = botItemEventsForClient(page, context)
+    const review =
+      params.review === true
+        ? ({ review: await readOwnerReview(context, actor, record) } satisfies ShowAdds<'review'>)
+        : {}
     if (eventsOnly) {
-      return { events: clientEvents, ...cursor }
+      return { events: clientEvents, ...cursor, ...review }
     }
     const [item] = botItemsForClient([view!], context)
     if (commentMail && item) {
@@ -129,6 +134,7 @@ const SHOW = defineMethod({
       item: item!,
       events: clientEvents,
       ...cursor,
+      ...review,
       ...(workersTimedOut
         ? ({ workersTimedOut: true as const } satisfies ShowAdds<'workersTimedOut'>)
         : {})

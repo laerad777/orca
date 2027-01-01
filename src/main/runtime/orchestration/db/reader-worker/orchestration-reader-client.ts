@@ -66,6 +66,9 @@ const IN_PLACE: {
   consumedWorkerReports: readConsumedWorkerReports,
   connectorWorkerCandidates: (connection, args) =>
     readConnectorWorkerCandidates(connection, args.sessionIds, args.now),
+  activeWorkerCount: () => {
+    throw new Error('activeWorkerCount must run on the reader worker thread')
+  },
   workerTerminalListPage: (connection, args) => readWorkerTerminalListPage(connection, args),
   workerReportWaitRows: (connection, args) => readWorkerReportWaitRows(connection, args.runId),
   workerCreatedWorktrees: (connection, args) =>
@@ -150,7 +153,8 @@ export class OrchestrationReaderClient {
     read: K,
     args: OrchestrationReads[K]['args'],
     /** Withdraws the read while it is still queued; a read already running finishes. */
-    signal?: AbortSignal
+    signal?: AbortSignal,
+    canStart?: () => boolean
   ): Promise<OrchestrationReads[K]['value']> {
     let path = this.files.get(connection)
     if (path === undefined) {
@@ -160,7 +164,7 @@ export class OrchestrationReaderClient {
     if (!path) {
       return IN_PLACE[read](connection, args)
     }
-    return this.readFile(path, read, args, signal)
+    return this.readFile(path, read, args, signal, canStart)
   }
 
   /** Dispatches a read-only query against an explicit database file path, never in-place. */
@@ -168,7 +172,8 @@ export class OrchestrationReaderClient {
     path: string,
     read: K,
     args: OrchestrationReads[K]['args'],
-    signal?: AbortSignal
+    signal?: AbortSignal,
+    canStart?: () => boolean
   ): Promise<OrchestrationReads[K]['value']> {
     if (!path) {
       throw new Error(`orchestration read failed: ${read} requires a database file path`)
@@ -179,7 +184,9 @@ export class OrchestrationReaderClient {
       this.timeoutMs,
       signal,
       undefined,
-      true
+      true,
+      false,
+      canStart
     )
     if (!response.ok) {
       throw new Error(response.error)

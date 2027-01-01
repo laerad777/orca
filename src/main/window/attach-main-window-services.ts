@@ -50,6 +50,7 @@ import { scheduleMainWindowAutoUpdaterSetup } from '../updater/lifecycle/main-wi
 import { registerRuntimeWindowLifecycle } from './runtime-window-lifecycle'
 import { registerDroppedPathPreparation } from './file-drop/dropped-path-preparation-ipc'
 import { isPluginFramePermissionRequest } from './security/host-frame-permission-policy'
+import { installControlDeckWindow } from '../control-deck/control-deck-window'
 import { installPluginDesktopFrameServices } from '../plugins/panels/desktop-actions/plugin-frame-desktop-services'
 import { hasFullTrustWindow, isFullTrustWindowSender } from './app-window-registry'
 import { LOCAL_EXECUTION_HOST_ID } from '../../shared/execution-host/execution-host'
@@ -219,12 +220,17 @@ export async function attachMainWindowServices(
   registerRuntimeWindowLifecycle(mainWindow, runtime)
 
   installPluginDesktopFrameServices(mainWindow, store)
+  const controlDeck = installControlDeckWindow(mainWindow, runtime)
   const allowedPermissions = new Set(['media', 'fullscreen', 'pointerLock'])
   mainWindow.webContents.session.setPermissionRequestHandler(
-    (_webContents, permission, callback, details) => {
+    (webContents, permission, callback, details) => {
       // Plugin srcdoc frames share this session but never the app's trust.
       if (isPluginFramePermissionRequest(details)) {
         callback(false)
+        return
+      }
+      if (permission === 'hid') {
+        callback(controlDeck.permitsHid(webContents, details.isMainFrame === true))
         return
       }
       if (permission === 'media') {
@@ -244,6 +250,9 @@ export async function attachMainWindowServices(
       // Only a full-trust app frame's font picker may list fonts; not subframes or other default-session pages.
       if (permissionName === 'local-fonts') {
         return !!webContents && isFullTrustWindowSender(webContents) && details.isMainFrame === true
+      }
+      if (permission === 'hid') {
+        return controlDeck.permitsHid(webContents, details.isMainFrame === true)
       }
       if (permission !== 'media') {
         return allowedPermissions.has(permission)

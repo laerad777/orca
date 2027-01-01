@@ -21,6 +21,7 @@ import type { BotItemActivityMark } from '../bots/items/bot-item-activity-marks'
 import type { BotItemShown } from '../bots/items/bot-item-question-view'
 import type { BotItemsListRead } from '../bots/items/bot-item-schema'
 import type { BotItem, BotItemEvent, BotItemStatus } from '../bots/items/bot-items'
+import type { HostedBotItemReview } from '../bots/items/bot-item-review'
 import type { BotAskRow } from '../bots/needs-you/bot-ask-row'
 import type { BotActivityRead } from '../bots/work/bot-activity-schema'
 import type { BotWorkListResult } from '../bots/work/bot-work-list'
@@ -112,7 +113,13 @@ type BotItemWriteAnswer = {
   intro?: string
 }
 
-type BotItemEventsPage = { events: BotItemEvent[]; nextCursor?: string; earlierCursor?: string }
+type BotItemEventsPage = {
+  events: BotItemEvent[]
+  nextCursor?: string
+  earlierCursor?: string
+  /** Asked with `review`; null when this caller or item can only be answered by hand. */
+  review?: HostedBotItemReview | null
+}
 
 type BotItemOwnerShown =
   | (BotItemEventsPage & { item: BotItem; workersTimedOut?: true })

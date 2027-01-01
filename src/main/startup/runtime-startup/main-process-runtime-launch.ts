@@ -1,4 +1,5 @@
 import { app, type BrowserWindow } from 'electron'
+import { installDesktopDeckSharing } from '../../control-deck/control-deck-desktop-source'
 import { findBundledWebClientRoot } from '../../../shared/web-client/bundled-web-client-root'
 import { errorMessage } from '../../../shared/errors/error-message'
 import {
@@ -66,6 +67,7 @@ function installRuntimeRpc(
     serveOptions
   })
   const installRemoteHooks = state.core.installRemoteManagedAgentHooks
+  installDesktopDeckSharing(runtime)
   const runtimeRpc = new OrcaRuntimeRpcServer({
     runtime,
     // Pairing must use pre-setName canonical userData or restarts can lose devices.

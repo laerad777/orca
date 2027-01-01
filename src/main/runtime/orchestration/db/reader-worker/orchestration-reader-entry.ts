@@ -34,6 +34,7 @@ import {
   readOrchestrationDailyOutcomes
 } from '../telemetry/orchestration-outcomes-daily-read'
 import type { OrchestrationDbConnection } from '../orchestration-db'
+import { ACTIVE_WORKER_RESOURCE_SQL } from '../worker-terminal/worker-terminal-inventory-counts'
 import type {
   OrchestrationReaderRequest,
   OrchestrationReaderResponse
@@ -97,6 +98,23 @@ export function handleOrchestrationRead(
   }
 }
 
+/** A bounded aggregate of active resources in this runtime's own inventory. */
+function countActiveDeckWorkers(connection: OrchestrationDbConnection): number {
+  const row = connection.db
+    .prepare(
+      `SELECT COUNT(*) AS count FROM worker_terminal_resources r
+     JOIN dispatch_contexts d ON d.id = r.owner_dispatch_id
+     LEFT JOIN worker_dispatches w ON w.dispatch_id = d.id
+     WHERE ${ACTIVE_WORKER_RESOURCE_SQL}
+       AND CASE WHEN COALESCE(r.host_scope, '') = '' OR r.host_scope LIKE 'local:%' THEN 1
+                WHEN json_valid(r.host_scope) THEN json_extract(r.host_scope, '$.hostId') = 'local'
+                  AND json_extract(r.host_scope, '$.kind') IN ('local', 'wsl')
+                ELSE 0 END`
+    )
+    .get()
+  return Number(row?.count)
+}
+
 function runRead(
   connection: OrchestrationDbConnection,
   request: OrchestrationReaderRequest
@@ -108,6 +126,8 @@ function runRead(
       return readConsumedWorkerReports(connection, request.args)
     case 'connectorWorkerCandidates':
       return readConnectorWorkerCandidates(connection, request.args.sessionIds, request.args.now)
+    case 'activeWorkerCount':
+      return countActiveDeckWorkers(connection)
     case 'workerTerminalListPage':
       return readWorkerTerminalListPage(connection, request.args)
     case 'workerReportWaitRows':

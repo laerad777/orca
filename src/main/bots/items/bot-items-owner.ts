@@ -34,6 +34,11 @@ import { assertBotItemOwnerQuestionTarget } from './bot-item-slack-answer-sql'
 import { askedTextOf, skippedQuestionsOf } from './bot-item-waiting-ask-keep'
 import { chatQuestionsAnswered } from './bot-item-chat-questions'
 import type { BotItemEventRecord, BotItemRecord } from './bot-items-schema'
+import {
+  assertBotItemDeckChoice,
+  botItemDeckReview,
+  type BotItemDeckGuard
+} from './bot-item-deck-choice'
 
 export type BotItemOwnerOutcome = { uid: string; eventId: number | null; woke: boolean }
 
@@ -57,6 +62,12 @@ export class BotItemsOwner {
     >
   ) {}
 
+  ownerDeckReview(uid: string) {
+    const item = this.tables.requireItem(uid)
+    const ask = this.transactions.waitingAsk(item)
+    return botItemDeckReview(this.db, item, ask === null ? null : this.botQuestion(ask))
+  }
+
   /** `images` were admitted and claimed on the host first; attachments alone make a comment.
    *  `requestId`: the sender's id for this comment; sent again (a retry after a lost answer), it
    *  returns the comment it already made instead of a second one. */
@@ -75,7 +86,8 @@ export class BotItemsOwner {
     /** The answered ask's lines, by index, this answer skips: they close unanswered. */
     skipped: readonly number[] = [],
     /** Strict Slack card answer guard enforced atomically inside this transaction. */
-    slackAnswer?: BotItemSlackAnswerGuard
+    slackAnswer?: BotItemSlackAnswerGuard,
+    deckAnswer?: BotItemDeckGuard
   ): BotItemWriteOutcome {
     assertBotItemText('text', commentText)
     if (!commentText.trim() && images.length === 0) {
@@ -96,6 +108,26 @@ export class BotItemsOwner {
       const waitingAsk = isOpenBotItemStatus(item.status)
         ? this.transactions.waitingAsk(item)
         : null
+      if (deckAnswer) {
+        if (
+          plain ||
+          slackAnswer ||
+          questionEventId !== waitingAsk ||
+          images.length ||
+          skills.length ||
+          skipped.length
+        ) {
+          throw new BotItemError('item_changed', 'The reviewed answer no longer matches.')
+        }
+        assertBotItemDeckChoice(
+          this.db,
+          item,
+          waitingAsk === null ? null : this.botQuestion(waitingAsk),
+          waitingAsk,
+          deckAnswer,
+          commentText
+        )
+      }
       assertBotItemOwnerQuestionTarget(
         this.db,
         item,
@@ -141,7 +173,8 @@ export class BotItemsOwner {
               answers
             })
           : [],
-        answering ? askedTextOf(answering.data) : undefined
+        answering ? askedTextOf(answering.data) : undefined,
+        deckAnswer
       )
       this.steps.endSnooze(uid, actor, now)
       // A reply hands the item back to the bot. A plain one leaves an open ask waiting; with none open
@@ -188,7 +221,8 @@ export class BotItemsOwner {
     skills: readonly BotItemCommentSkill[] = [],
     askedInConversation?: string,
     skipped: readonly string[] = [],
-    answeredText?: string
+    answeredText?: string,
+    deckAnswer?: BotItemDeckGuard
   ): number {
     const data = {
       text: commentText,
@@ -199,7 +233,15 @@ export class BotItemsOwner {
       ...(plain ? { plain: true } : {}),
       ...(skills.length > 0 ? { skills } : {}),
       ...(askedInConversation === undefined ? {} : { askedInConversation }),
-      ...(skipped.length > 0 ? { skipped } : {})
+      ...(skipped.length > 0 ? { skipped } : {}),
+      // Older clients already read this stable per-question choice format.
+      ...(deckAnswer
+        ? {
+            decisions: Array.from({ length: deckAnswer.choice.question + 1 }, (_, index) =>
+              index === deckAnswer.choice.question ? { picks: deckAnswer.choice.options } : null
+            )
+          }
+        : {})
     }
     const settled = chatQuestionsAnswered(this.db, item.uid, data)
     return this.transactions.appendEvent(

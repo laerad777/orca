@@ -69,6 +69,7 @@ const OP_MARK_REACH: Record<BotItemsOp, BotItemMarkReach> = {
   usageLimitWait: 'uid',
   orcaComment: 'uid',
   ownerComment: 'uid',
+  ownerDeckReview: 'none',
   add: 'add',
   ownerStatus: 'ownerStatus',
   ownerSnooze: 'ownerSnooze',

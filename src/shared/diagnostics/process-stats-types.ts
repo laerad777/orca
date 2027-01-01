@@ -75,6 +75,8 @@ export type TeammateMemory = UsageValues & {
   history: number[]
 }
 
+export type NativeHostMetrics = { observedAt: number; load: number | null; ramPercent: number }
+
 export type HostMemory = {
   totalMemory: number
   /** Immediately free memory reported by Node's host API. */

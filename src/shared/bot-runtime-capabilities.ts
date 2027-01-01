@@ -60,6 +60,10 @@ export const BOTS_ITEM_COMMENT_SKILLS_RUNTIME_CAPABILITY = 'bots.item-comment-sk
 // ask's other questions skipped, which closes them and names them in the mail. An older host refuses the field.
 export const BOTS_ITEM_COMMENT_SKIPPED_RUNTIME_CAPABILITY = 'bots.item-comment-skipped.v1' as const
 
+// Host answers `review` on bots.items.owner.show and takes `reviewed` on bots.items.owner.comment, which
+// writes the answer only while everything the owner reviewed still holds. An older host refuses the field.
+export const BOTS_ITEM_REVIEWED_ANSWER_RUNTIME_CAPABILITY = 'bots.item-reviewed-answer.v1' as const
+
 // Host stores a picture's background color (bots.update and bots.create `avatarColor`); an older host's strict
 // update refuses the field, so clients offer the colors only where this is advertised.
 export const BOTS_AVATAR_COLOR_RUNTIME_CAPABILITY = 'bots.avatar-color.v1' as const
@@ -209,6 +213,7 @@ export const BOT_RUNTIME_CAPABILITIES = [
   BOTS_ITEM_COMMENT_PLAIN_RUNTIME_CAPABILITY,
   BOTS_ITEM_COMMENT_SKILLS_RUNTIME_CAPABILITY,
   BOTS_ITEM_COMMENT_SKIPPED_RUNTIME_CAPABILITY,
+  BOTS_ITEM_REVIEWED_ANSWER_RUNTIME_CAPABILITY,
   BOTS_SESSION_LINKS_RUNTIME_CAPABILITY,
   BOTS_AVATAR_COLOR_RUNTIME_CAPABILITY,
   BOTS_AVATAR_OUTFIT_RUNTIME_CAPABILITY,

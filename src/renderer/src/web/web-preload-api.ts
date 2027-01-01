@@ -77,6 +77,8 @@ function createWebPreloadApi(): Omit<Partial<PreloadApi>, 'settings' | 'plugins'
   speech: Partial<PreloadApi['speech']>
 } {
   return {
+    // The browser client never requests desktop HID or native owner presence.
+    controlDeck: undefined,
     ...createWebAppApi(),
     ...createWebStarNagApi(),
     ...createWebPlatformApi(),

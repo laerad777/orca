@@ -14,6 +14,10 @@ import {
 } from '#shared/agent-session/identity/orca-session-address'
 import { bindWorkerTerminal, keepPaneOpen, paneAutoCloseState } from './worker-bound-terminals'
 import {
+  closeOrchestrationReader,
+  handleOrchestrationRead
+} from '../reader-worker/orchestration-reader-entry'
+import {
   closeStoppedWorkerTerminals,
   closeWorkerBoundTerminals
 } from '../../../rpc/methods/orchestration/worker/release/worker-bound-terminal-close'
@@ -43,6 +47,7 @@ describe('terminals bound to a worker', () => {
     }).id
   })
   afterEach(() => {
+    closeOrchestrationReader()
     db.close()
     rmSync(directory, { recursive: true, force: true })
   })
@@ -142,6 +147,26 @@ describe('terminals bound to a worker', () => {
       }
     }
   }
+
+  it('reports only active local workers, excluding SSH resources and attached panes', () => {
+    const local = startWorker(botChat)
+    const ssh = startWorker(botChat)
+    db.db
+      .prepare('UPDATE worker_terminal_resources SET host_scope = ? WHERE owner_dispatch_id = ?')
+      .run(JSON.stringify({ kind: 'ssh', targetId: 'synthetic-ssh' }), ssh.dispatchId)
+    const countWorkers = () =>
+      handleOrchestrationRead({
+        id: 1,
+        path: join(directory, 'orchestration.db'),
+        read: 'activeWorkerCount',
+        args: null
+      })
+    expect(countWorkers()).toMatchObject({ ok: true, value: 1 })
+    db.db
+      .prepare('UPDATE worker_terminal_resources SET release_state = ? WHERE owner_dispatch_id = ?')
+      .run('retained', local.dispatchId)
+    expect(countWorkers()).toMatchObject({ ok: true, value: 0 })
+  })
 
   it('a stop during a running setup leaves it running, and no longer bound to the worker', async () => {
     const worker = startWorker(botChat, 'running')

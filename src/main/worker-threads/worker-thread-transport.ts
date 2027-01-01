@@ -51,5 +51,6 @@ export type WorkerQueuePendingCall<TRequest, TResponse> = {
   abortWhileQueuedOnly?: boolean
   /** Send only if this exact worker instance is still live; never spawn a replacement. */
   targetWorker?: WorkerRequestTransport
+  canStart?: () => boolean
   cleanupAbort: () => void
 }

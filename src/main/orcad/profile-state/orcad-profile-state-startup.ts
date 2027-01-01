@@ -40,6 +40,7 @@ export function setDesktopCoreWslStartup(steps: ProfileStateWslStartup | undefin
 
 type OrcadProfileStateStartup = {
   store: ProfileStateStoreFactoryResult['store']
+  profileDirectory: string
   authority: {
     backend: ProfileStateStoreFactoryResult['backend']
     classification: ProfileStateStoreFactoryResult['classification']
@@ -108,7 +109,7 @@ export async function createOrcadProfileStateStartup(
     recordOrcadServedProfile(profile.profile.id)
     // Restart recovery reads an existing orchestration database synchronously during construction.
     await loadOrchestrationDbClassIfPresent(result.store, userDataPath)
-    return { store: result.store, authority }
+    return { store: result.store, authority, profileDirectory: profile.profileDirectory }
   } catch (error) {
     try {
       await result.store.freezeWritesAsync()

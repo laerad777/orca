@@ -119,7 +119,8 @@ export const LAZY_INTEGRATION_RPC_METHOD_GROUPS = [
   ),
   prefixRpcMethodGroup(
     ['diagnostics.'],
-    async () => (await import('./host-management/diagnostics')).DIAGNOSTICS_METHODS
+    async () => (await import('./host-management/diagnostics')).DIAGNOSTICS_METHODS,
+    { streamingNames: ['diagnostics.deckTelemetrySubscribe'] }
   ),
   prefixRpcMethodGroup(
     ['managedServer.'],

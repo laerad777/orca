@@ -65,6 +65,7 @@ import { botItemChatTarget } from './opening/bot-item-chat-target'
 import { useBotItemLinkHost } from './links/bot-item-link-opened'
 import { useBotItemOffline } from './bot-item-offline-context'
 import { BOT_ITEM_GUTTER as GUTTER } from './bot-item-gutter'
+import { ControlDeckItemReview } from '@/components/control-deck/ControlDeckItemReview'
 
 type BotItemViewChrome = {
   /** Whether the item should take focus as it shows (nothing else in the pane holds it). */
@@ -323,6 +324,13 @@ export function BotItemBody(
                               clampClassName="max-h-[57px]"
                               // Opening the description above the Activity must not follow it to the end.
                               onToggle={leaveEnd}
+                            />
+                          ) : null}
+                          {!deleted && !offline && view.refreshed && activityShown ? (
+                            <ControlDeckItemReview
+                              key={`${bot.hostId}:${bot.id}:${item.uid}`}
+                              bot={bot}
+                              item={item}
                             />
                           ) : null}
                           {item.status === 'canceled' || item.status === 'done' ? (

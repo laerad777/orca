@@ -86,6 +86,8 @@ const RETAINED_STATE_PREDICATE = `(
  * Push selective `terminalState` filters into SQL with `LIMIT` instead of scanning all 20k+
  * `dispatch_contexts` rows into JS. Resource-backed states drive from `idx_worker_terminal_resources_release`.
  */
+export const ACTIVE_WORKER_RESOURCE_SQL = RESOURCE_BACKED_STATE_PREDICATE.active
+
 export function selectMatchingTerminalStateRowIds(
   connection: OrchestrationDbConnection,
   where: string[],

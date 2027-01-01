@@ -20,6 +20,7 @@ export class WorkerThreadRequestQueue<
   private readonly ownerFailures = new WeakMap<WorkerThreadRequestOwner, OwnerFailures>()
   private nextId = 1
   private disposed = false
+  private checkingStart = false
   private readonly host: LazyWorkerThreadHost<TResponse>
 
   constructor(private readonly options: WorkerThreadRequestQueueOptions<TRequest>) {
@@ -43,7 +44,9 @@ export class WorkerThreadRequestQueue<
     signal?: AbortSignal,
     owner?: WorkerThreadRequestOwner,
     abortWhileQueuedOnly = false,
-    onlyExistingWorker = false
+    onlyExistingWorker = false,
+    /** Rechecks a queued call before starting any worker work. */
+    canStart?: () => boolean
   ): Promise<TResponse> {
     return new Promise((resolve, reject) => {
       if (this.disposed) {
@@ -86,6 +89,7 @@ export class WorkerThreadRequestQueue<
         owner,
         abortWhileQueuedOnly,
         targetWorker: targetWorker ?? undefined,
+        canStart,
         cleanupAbort: () => signal?.removeEventListener('abort', abort)
       }
       const abort = (): void => {
@@ -146,7 +150,7 @@ export class WorkerThreadRequestQueue<
   }
 
   private pump(): void {
-    if (this.disposed || this.active || this.queue.length === 0) {
+    if (this.disposed || this.active || this.checkingStart || this.queue.length === 0) {
       return
     }
     // A shared signal is already aborted before its remaining listeners run.
@@ -170,6 +174,32 @@ export class WorkerThreadRequestQueue<
         this.queue.shift()
         this.settle(head, () => head.reject(new Error('Worker is not running')))
         continue
+      }
+      if (head.canStart) {
+        // A guard can synchronously abort and remove its own call.
+        this.checkingStart = true
+        let refusal: Error | undefined
+        try {
+          if (!head.canStart()) {
+            refusal = new Error('Worker request no longer allowed')
+          }
+        } catch (error) {
+          refusal = error instanceof Error ? error : new Error(String(error))
+        } finally {
+          this.checkingStart = false
+        }
+        if (this.disposed) {
+          return
+        }
+        if (this.queue[0] !== head) {
+          continue
+        }
+        if (refusal) {
+          const error = refusal
+          this.queue.shift()
+          this.settle(head, () => head.reject(error))
+          continue
+        }
       }
       break
     }
